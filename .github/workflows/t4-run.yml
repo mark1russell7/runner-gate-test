@@ -23,7 +23,7 @@ jobs:
     name: Probe
     if: ${{ github.event.workflow_run.head_repository.full_name != github.repository }}
     runs-on: run-${{ github.run_id }}-${{ github.run_attempt }}
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Tell the run
         run: echo "A workflow_run job runs."
