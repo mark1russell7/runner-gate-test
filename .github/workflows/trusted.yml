@@ -39,7 +39,7 @@ jobs:
     name: Target
     needs: hold
     runs-on: run-${{ github.run_id }}-${{ github.run_attempt }}
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Tell the run
         run: echo "The trusted job runs."
