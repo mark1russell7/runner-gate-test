@@ -177,7 +177,7 @@ importers:
     devDependencies:
       '@mark1russell7/conventions':
         specifier: ^0.67.0
-        version: 0.67.0
+        version: 0.67.2
       '@mark1russell7/cue':
         specifier: ^2.1.4
         version: 2.1.5
@@ -240,8 +240,8 @@ packages:
     resolution: {integrity: sha512-gUZF7TJ4cQRvh4V3jQNSIzRNzMpGcI8u9MdfGbrR7rE7pkiOB+xbM45b3EWwK0YXu2FQpDEHUx/JjIQIMDOIXg==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/conventions@0.67.0':
-    resolution: {integrity: sha512-v0NRA5OLMjCrjL3wEI+Zx7P4l88igBaZaLAU3mG/6/74y+5MQY/3Rw2N4YlA5WP+8P7WaV/JNwdZ/6fXr+7HLg==}
+  '@mark1russell7/conventions@0.67.2':
+    resolution: {integrity: sha512-GOUmzsJk50bwt7rUK6KRncd5xq9P19GE6tbC46RrAH4u1bO66+qcwLsjfmJRddl6ADU32pPI6XR72UYeatjA6g==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -733,7 +733,7 @@ snapshots:
 
   '@mark1russell7/code-shape@0.0.2': {}
 
-  '@mark1russell7/conventions@0.67.0':
+  '@mark1russell7/conventions@0.67.2':
     dependencies:
       '@mark1russell7/code-shape': 0.0.2
       '@mark1russell7/text': 0.0.37
