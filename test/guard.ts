@@ -56,9 +56,12 @@ export interface HostedJob {
  *
  * - `security-ok` of `security.yml`: the security scans of the template. The scope `security-events: write` uploads the
  *   results, and `actions: read` lets the upload read the run.
+ * - `lockfile` of `lockfile.yml`: the job makes `pnpm-lock.yaml` again (`reusable-lockfile.yml` of the template). The
+ *   scope `contents: read` lets it check out the branch. The job pushes nothing, and only `workflow_dispatch` starts it.
  */
 export const HOSTED_JOBS: readonly HostedJob[] = [
   { file: "security.yml", job: "security-ok", permissions: { contents: "read", "security-events": "write", actions: "read" } },
+  { file: "lockfile.yml", job: "lockfile", permissions: { contents: "read" } },
 ];
 
 /** This function tells if the permissions are a record with no scope and no level that `most` does not have. */

@@ -27,6 +27,8 @@ Each workflow and each job of the tests has the permissions `{}`. Each action ha
 
 An update of the conventions adds the standard workflow `security.yml` of the [template](https://github.com/mark1russell7/template). It is not a test. Its job `security-ok` does the security scans on a runner of GitHub, with the scopes of the scans.
 
+The template also adds the standard workflow `lockfile.yml`. It is not a test. Only `workflow_dispatch` starts it. Its job `lockfile` makes `pnpm-lock.yaml` again on a runner of GitHub with the scope `contents: read`, and it pushes nothing.
+
 ## The round
 
 The workflow `round.yml` has one job. Its steps come in this order:
@@ -82,7 +84,7 @@ The test `test/guard.test.ts` reads each workflow with `parseWorkflow` of [`@mar
 
 The test also plants each fault in a small workflow and checks that the guard refuses it.
 
-The list `HOSTED_JOBS` of the guard names each job on a runner of GitHub that needs a scope. It has one job: `security-ok` of `security.yml`. A workflow of `pull_request_target` or `workflow_run` gets no such job.
+The list `HOSTED_JOBS` of the guard names each job on a runner of GitHub that needs a scope. It has two jobs: `security-ok` of `security.yml` and `lockfile` of `lockfile.yml`. A workflow of `pull_request_target` or `workflow_run` gets no such job.
 
 The list has a limit. The reader gives no runner of a job, so the guard cannot examine `runs-on`. Thus the list names a job by its file and its id. The list ends when the reader gives the runner of a job.
 

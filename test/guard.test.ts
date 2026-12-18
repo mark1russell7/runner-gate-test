@@ -14,7 +14,7 @@ const rulesOf = (text: string) => guardWorkflow(parseWorkflow("planted.yml", tex
 /** These files are the workflows of the tests of this repository. */
 const TESTS = ["ci.yml", "fork-probe.yml", "round.yml", "t4-run.yml", "t4-target.yml", "trusted.yml"];
 /** These files are the standard workflows of the template. An update of the conventions adds each one. */
-const STANDARD = ["security.yml"];
+const STANDARD = ["lockfile.yml", "security.yml"];
 
 describe("the workflows of the repository", () => {
   it("has the workflows of the tests, and no other workflow than a standard one", () => {
@@ -139,8 +139,11 @@ describe("the jobs on a runner of GitHub that need a scope", () => {
   const faultsIn = (file: string, text: string) => guardWorkflow(parseWorkflow(file, text));
   const rulesIn = (file: string, text: string) => faultsIn(file, text).map((fault) => fault.rule);
 
-  it("names only the job of the security scans", () => {
-    expect(HOSTED_JOBS).toEqual([{ file: "security.yml", job: "security-ok", permissions: { contents: "read", "security-events": "write", actions: "read" } }]);
+  it("names only the job of the security scans and the job of the lockfile", () => {
+    expect(HOSTED_JOBS).toEqual([
+      { file: "security.yml", job: "security-ok", permissions: { contents: "read", "security-events": "write", actions: "read" } },
+      { file: "lockfile.yml", job: "lockfile", permissions: { contents: "read" } },
+    ]);
   });
 
   it("passes the job with the permissions of its record, in each order, and with fewer scopes", () => {
@@ -177,6 +180,20 @@ describe("the jobs on a runner of GitHub that need a scope", () => {
 
   it("keeps the workflow permissions {} for the file of the job", () => {
     expect(rulesIn("security.yml", security(scopes).replace("permissions: {}", "permissions:\n  contents: read"))).toEqual(["permissions"]);
+  });
+
+  const lockfile = (lines: readonly string[], on = "on:\n  workflow_dispatch:") =>
+    `name: Lockfile\n${on}\npermissions: {}\njobs:\n  lockfile:\n    uses: mark1russell7/template/.github/workflows/reusable-lockfile.yml@3aad42944e14dd8d786a90d4672c2d9f3bcb61cc\n    permissions:\n${lines.map((line) => `      ${line}`).join("\n")}\n`;
+
+  it("passes the caller of the lockfile with the read scope only", () => {
+    expect(faultsIn("lockfile.yml", lockfile(["contents: read"]))).toEqual([]);
+    expect(rulesIn("lockfile.yml", lockfile(["contents: write"]))).toEqual(["permissions"]);
+    expect(rulesIn("lockfile.yml", lockfile(["contents: read", "pull-requests: write"]))).toEqual(["permissions"]);
+    expect(rulesIn("security.yml", lockfile(["contents: read"]).replace("  lockfile:", "  other:"))).toEqual(["permissions"]);
+  });
+
+  it("refuses the caller of the lockfile on a privileged trigger", () => {
+    expect(rulesIn("lockfile.yml", lockfile(["contents: read"], "on: [workflow_dispatch, workflow_run]"))).toEqual(["permissions", "privileged-calls"]);
   });
 
   // The limit of the rule: the reader gives no runner of a job. This test changes when the rule examines the runner.
