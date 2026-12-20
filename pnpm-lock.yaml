@@ -176,8 +176,8 @@ importers:
   .:
     devDependencies:
       '@mark1russell7/conventions':
-        specifier: ^0.68.0
-        version: 0.68.7
+        specifier: ^0.69.1
+        version: 0.69.1
       '@mark1russell7/cue':
         specifier: ^2.1.4
         version: 2.1.5
@@ -240,8 +240,8 @@ packages:
     resolution: {integrity: sha512-gUZF7TJ4cQRvh4V3jQNSIzRNzMpGcI8u9MdfGbrR7rE7pkiOB+xbM45b3EWwK0YXu2FQpDEHUx/JjIQIMDOIXg==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/conventions@0.68.7':
-    resolution: {integrity: sha512-Trgjos6YVTnzj/G+T9NuT+wUI/NMr3+e/PXzLZrOL+DlB0JVZEyo8PVYQsfd4wEm8zzd3HEWwstHkPxjA7QSUw==}
+  '@mark1russell7/conventions@0.69.1':
+    resolution: {integrity: sha512-e7CcQDInmZ0z2ZddYjM/n/AxqZzjzVJB4htp6uZxQXOyFOvrSUzImM8g9RZtvL7pRkEjtF/U1EI06tY7Lpp4xw==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -250,8 +250,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@mark1russell7/text@0.0.38':
-    resolution: {integrity: sha512-1iXFIYdYebBE5x9YcmEIbCLzX39hfA8awqiR9LaMFYJEN2qWd4Nyy0+x+Q7KYAvKHR15wqCgpWHl54kjMymKAg==}
+  '@mark1russell7/text@0.0.39':
+    resolution: {integrity: sha512-M/z7uBlAtOVNuBym/FLT6CUfun+09qH/c1pOBV/PZIBEYPvhhqG/ivCGzYK2qKDXdWILp6zsslJPVmsCCZ6mXg==}
     engines: {node: '>=22.12'}
 
   '@napi-rs/wasm-runtime@1.2.6':
@@ -738,16 +738,16 @@ snapshots:
 
   '@mark1russell7/code-shape@0.0.2': {}
 
-  '@mark1russell7/conventions@0.68.7':
+  '@mark1russell7/conventions@0.69.1':
     dependencies:
       '@mark1russell7/code-shape': 0.0.2
-      '@mark1russell7/text': 0.0.38
+      '@mark1russell7/text': 0.0.39
       acorn: 8.19.2
       yaml: 2.9.1
 
   '@mark1russell7/cue@2.1.5': {}
 
-  '@mark1russell7/text@0.0.38': {}
+  '@mark1russell7/text@0.0.39': {}
 
   '@napi-rs/wasm-runtime@1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
     dependencies:
