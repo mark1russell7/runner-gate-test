@@ -47,7 +47,7 @@ jobs:
           path: dispatch
 
       - name: Set up pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
         with:
           package-json-file: dispatch/package.json
 
