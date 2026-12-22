@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseWorkflow } from "@mark1russell7/conventions";
 import { describe, expect, it } from "vitest";
-import { LABEL_LINE, withLabel } from "../scripts/gate-lib.mjs";
+import { LABEL_LINE, withLabel } from "../scripts/gate-lib.ts";
 import { guardWorkflow, HOSTED_JOBS, PRIVILEGED_TRIGGERS, STARTER_STEP } from "./guard.ts";
 
 const folder = fileURLToPath(new URL("../.github/workflows/", import.meta.url));

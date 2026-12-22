@@ -9,8 +9,6 @@
     "declaration": false,
     "declarationMap": false,
     "isolatedDeclarations": false,
-    "allowJs": true,
-    "checkJs": false,
     "rootDir": "${configDir}",
     "types": [
       "node"
