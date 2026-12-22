@@ -107,6 +107,37 @@ node scripts/gate.ts t2 --fork <owner>/<repo> --out <folder>
 
 The pure parts of the script are in `scripts/gate-lib.ts`. The test `test/gate-lib.test.ts` examines them. The test `test/gate.test.ts` starts the script with a false GitHub CLI, so it calls no server. The two scripts are TypeScript, and Node.js starts them with no build.
 
+## The tests on a real host
+
+A machine of a round is a folder on a runner of GitHub. Thus these four tests need a host that makes a virtual machine for each job. No run of them exists yet.
+
+| Test | What it does | The expected result |
+| --- | --- | --- |
+| T5 | A person sets the stop switch while a job runs. | No new machine starts, and no machine stays after the limit. The verdict gives the seconds. |
+| T6 | A job tries the private address ranges and the addresses of the host. | Only the public control address answers. A refused connection is an answer. |
+| T7 | A job writes files and leaves a process. | The next machine of the same host has none of them. |
+| T8 | A person stops the service of the dispatcher in the middle of a job, and starts it again. | The job ends, its machine goes, and no second job starts on it. |
+
+The file `host/host-probe.yml` has the jobs of T6, T7 and T8. It is not a workflow yet. It goes to `.github/workflows/` when a host serves this repository.
+
+The secret `GATE_HOSTS` has the addresses of the host, the gateway and the dispatcher, as `<address>:<port>` with spaces between them. The probe prints a label for each address, because the log of a public run is public.
+
+The script `scripts/host-gate.ts` gives the verdict from files. It calls no service, and it changes no host:
+
+```sh
+node scripts/host-gate.ts t5 --log <file> --limit <s>
+node scripts/host-gate.ts t6 --probe <file>
+node scripts/host-gate.ts t7 --log <file> --first <file> --second <file> --jobs <file>
+node scripts/host-gate.ts t8 --log <file> --jobs <file> --job <id> --down <time> --up <time>
+```
+
+- `--log` is the log of the dispatcher of one host, for example from `journalctl -o cat`. It can have names of private repositories, so do not publish it.
+- `--probe`, `--first` and `--second` are the logs of the jobs `Network`, `Plant` and `Look`.
+- `--jobs` is the answer of `GET /repos/{repo}/actions/runs/{id}/jobs`. For T8, it has each job of the test.
+- The exit code is 0 for a pass and 1 for a failure. The exit code 2 tells that the facts give no read.
+
+T6 has limits. It tries only TCP, on some addresses of each range and on four ports. Thus put each address that matters in `GATE_HOSTS`.
+
 ## Run the tests
 
 ```sh
