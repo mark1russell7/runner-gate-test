@@ -29,13 +29,6 @@
         "failFrom": "2027-01-20",
         "reason": "The census of 2026-11-25 found no console call in the source and the tests. A new call fails at once, and each call fails from 2027-01-20."
       },
-      "typed-scripts": {
-        "ignore": [
-          "scripts/gate.mjs",
-          "scripts/gate-lib.mjs"
-        ],
-        "reason": "The two scripts are JavaScript with JSDoc types. tsc reads those types for the tests that import gate-lib.mjs, but it does not check the scripts: with checkJs, the strict preset finds 106 errors. It ends when the scripts become TypeScript files."
-      },
       "shared-ci": {
         "ignore": [
           ".github/workflows/ci.yml"

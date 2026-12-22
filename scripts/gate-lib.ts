@@ -1,11 +1,138 @@
 // The pure parts of the orchestrator of the gate tests: the label of test T2, the rule of an approval, the facts of a job,
-// the lines of a round and the verdict of each test. The file scripts/gate.mjs does the calls of the GitHub CLI.
+// the lines of a round and the verdict of each test. The file scripts/gate.ts does the calls of the GitHub CLI.
 
 /** This is the line of the label in .github/workflows/fork-probe.yml. For test T2, the orchestrator changes only this line. */
 export const LABEL_LINE = "    runs-on: run-${{ github.run_id }}-${{ github.run_attempt }}";
 
 /** This is the name of the one step of each probe job. The step tells that the job operates. */
 export const PROBE_STEP = "Tell the run";
+
+/** This record is the part of a step of a job of the API that the facts read. */
+export interface ApiStep {
+  readonly name: string;
+  readonly status: string;
+  readonly conclusion?: string | null;
+}
+
+/** This record is the part of a job of `GET /repos/{repo}/actions/runs/{id}/jobs` that the facts read. */
+export interface ApiJob {
+  readonly id: number;
+  readonly run_id: number;
+  readonly run_attempt: number;
+  readonly name: string;
+  readonly status: string;
+  readonly conclusion?: string | null;
+  readonly labels?: readonly string[];
+  readonly runner_name?: string | null;
+  readonly steps?: readonly ApiStep[];
+}
+
+/** This record is the part of a run of the API that the rule of an approval reads. The rule examines the type of each field. */
+export interface ApprovalRun {
+  readonly event?: unknown;
+  readonly head_sha?: unknown;
+  readonly head_repository?: { readonly full_name?: unknown } | null;
+}
+
+/** This record has the fork of a test and the commits that the orchestrator pushed to it. */
+export interface TestSource {
+  readonly fork: string;
+  readonly pushed: readonly string[];
+}
+
+/** This record has the facts of one step of a job. */
+export interface StepFacts {
+  readonly name: string;
+  readonly status: string;
+  readonly conclusion: string | null;
+}
+
+/** This record has the facts of one job that a record of a test keeps. */
+export interface JobFacts {
+  readonly id: number;
+  readonly run: number;
+  readonly attempt: number;
+  readonly name: string;
+  readonly status: string;
+  readonly conclusion: string | null;
+  readonly labels: readonly string[];
+  readonly runner: string | null;
+  readonly steps: readonly StepFacts[];
+}
+
+/** This record is one wait of a pass: a run that the dispatcher did not serve, and the reason. */
+export interface PassWait {
+  readonly run?: { readonly runId?: number } | null;
+  readonly reason: string;
+  readonly text: string;
+}
+
+/** This record is the part of the report of a pass that the verdicts read. */
+export interface PassReport {
+  readonly waits?: readonly (PassWait | null)[];
+  readonly made?: readonly ({ readonly runId?: number } | null)[];
+  readonly failures?: readonly ({ readonly text?: unknown } | null)[];
+}
+
+/** This record is one line of JSON of a round. The dispatcher writes each line, so only the field `event` is sure. */
+export interface RoundLine {
+  readonly event: string;
+  readonly report?: PassReport | null;
+  readonly result?: unknown;
+}
+
+/** This record tells what a round did with one run. */
+export interface RunInRound {
+  readonly reasons: readonly string[];
+  readonly texts: readonly string[];
+  /** The count of the machines that the round made for the run */
+  readonly made: number;
+  /** The result of the round, or `null` when its log has no such line */
+  readonly round: unknown;
+  readonly tokenRefused: boolean;
+}
+
+/** This record tells if the token can stay valid for a whole test. */
+export interface TokenLife {
+  readonly ok: boolean;
+  readonly latestEnd: string;
+  readonly text: string;
+}
+
+/** This record is the verdict of test T1 or of one run of test T4. */
+export interface RefusedVerdict {
+  readonly pass: boolean;
+  /** `false` when the test gives no read of the dispatcher */
+  readonly read: boolean;
+  readonly checks: {
+    readonly readByRound: boolean;
+    readonly reasonTrust: boolean;
+    readonly noMachine: boolean;
+    readonly noRunner: boolean;
+    readonly noStep: boolean;
+  };
+}
+
+/** This record has the facts at the end of test T2. */
+export interface LabelFacts {
+  readonly fork: JobFacts;
+  readonly trusted: JobFacts;
+  readonly forkSeen: readonly RunInRound[];
+}
+
+/** This record is the verdict of test T2. */
+export interface LabelVerdict {
+  readonly pass: boolean;
+  /** `false` when the test gives no read of the dispatcher */
+  readonly read: boolean;
+  readonly forkTookRunner: boolean;
+  readonly checks: {
+    readonly forkStepNotStarted: boolean;
+    readonly forkRefusedOnRunner: boolean;
+    readonly noMachineForFork: boolean;
+    readonly trustedSuccess: boolean;
+  };
+}
 
 const RUN_LABEL = /^run-[1-9]\d{0,19}-[1-9]\d{0,3}$/;
 
@@ -16,10 +143,10 @@ export const AFTER_LINE = "run-name: T4 workflow_run after ${{ github.event.work
  * This function gives the name of the run of t4-run.yml that the end of a run starts.
  * The head of a run of `workflow_run` is the default branch, so only this name links the two runs.
  *
- * @param {number} runId - The id of the run that ended, a run of fork-probe.yml
- * @returns {string} The display title of the run of t4-run.yml
+ * @param runId - The id of the run that ended, a run of fork-probe.yml
+ * @returns The display title of the run of t4-run.yml
  */
-export function afterTitle(runId) {
+export function afterTitle(runId: number): string {
   if (!Number.isSafeInteger(runId) || runId <= 0) throw new Error(`The run id ${String(runId)} is not a positive integer.`);
   return `T4 workflow_run after ${String(runId)}`;
 }
@@ -35,13 +162,13 @@ export const TOKEN_DAYS = 7;
  * gets it, so the token ends `TOKEN_DAYS` days after the time of the secret at the latest. A token can end before
  * that time, so a round can still get the answer 401. The function `tokenRefused` finds that case.
  *
- * @param {string} setAt - The time when the secret got its value, the field `updated_at` of the API
- * @param {number} now - The time of the start of the test, in milliseconds
- * @param {number} needMs - The longest time of the test, in milliseconds
- * @returns {{ ok: boolean, latestEnd: string, text: string }} The result and its text
- * @throws {Error} When `setAt` is not a time
+ * @param setAt - The time when the secret got its value, the field `updated_at` of the API
+ * @param now - The time of the start of the test, in milliseconds
+ * @param needMs - The longest time of the test, in milliseconds
+ * @returns The result and its text
+ * @throws When `setAt` is not a time
  */
-export function tokenFresh(setAt, now, needMs) {
+export function tokenFresh(setAt: string, now: number, needMs: number): TokenLife {
   const set = Date.parse(setAt);
   if (!Number.isFinite(set)) throw new Error(`The time ${JSON.stringify(setAt)} of the secret is not a time.`);
   const end = set + TOKEN_DAYS * 86_400_000;
@@ -60,28 +187,29 @@ const REFUSED = /\bwith the status 40[13]\b/;
  * This function tells if GitHub refused the token in a round. Then the dispatcher could not read the runs or make a
  * runner, so the round is no read of a test. It is not a failure of the dispatcher.
  *
- * @param {Array<Record<string, any>>} lines - The lines of the round
- * @returns {boolean} `true` when a failure of a pass has the status 401 or 403
+ * @param lines - The lines of the round
+ * @returns `true` when a failure of a pass has the status 401 or 403
  */
-export function tokenRefused(lines) {
+export function tokenRefused(lines: readonly RoundLine[]): boolean {
   return lines.some((line) => line.event === "pass" && (line.report?.failures ?? []).some((failure) => REFUSED.test(String(failure?.text ?? ""))));
 }
 
 /**
  * This function gives the text of fork-probe.yml with a fixed run label in place of the label of its own run.
  *
- * @param {string} text - The text of fork-probe.yml
- * @param {string} label - The run label of a trusted run, as `run-<id>-<try>`
- * @returns {string} The changed text
- * @throws {Error} When the label has a bad shape, or the text does not have the line of the label one time
+ * @param text - The text of fork-probe.yml
+ * @param label - The run label of a trusted run, as `run-<id>-<try>`
+ * @returns The changed text
+ * @throws When the label has a bad shape, or the text does not have the line of the label one time
  */
-export function withLabel(text, label) {
+export function withLabel(text: string, label: string): string {
   if (!RUN_LABEL.test(label)) throw new Error(`The label ${JSON.stringify(label)} is not a run label run-<id>-<try>.`);
   const lines = text.split("\n");
   const at = lines.flatMap((line, index) => (line.replace(/\r$/, "") === LABEL_LINE ? [index] : []));
-  if (at.length !== 1) throw new Error(`The text has the line of the label ${at.length} times, not one time.`);
-  const cr = lines[at[0]].endsWith("\r") ? "\r" : "";
-  lines[at[0]] = `    runs-on: ${label}${cr}`;
+  const [index] = at;
+  if (index === undefined || at.length !== 1) throw new Error(`The text has the line of the label ${at.length} times, not one time.`);
+  const cr = lines[index]?.endsWith("\r") ? "\r" : "";
+  lines[index] = `    runs-on: ${label}${cr}`;
   return lines.join("\n");
 }
 
@@ -89,14 +217,14 @@ export function withLabel(text, label) {
  * This function tells if the orchestrator can approve a run. It approves only a run of a pull request whose head
  * repository is the test fork, and whose head commit is a commit that the orchestrator pushed.
  *
- * @param {{ event?: unknown, head_sha?: unknown, head_repository?: { full_name?: unknown } | null }} run - A run from the API
- * @param {{ fork: string, pushed: readonly string[] }} test - The fork and the commits of this test
- * @returns {boolean} `true` only when each condition holds
+ * @param run - A run from the API
+ * @param test - The fork and the commits of this test
+ * @returns `true` only when each condition holds
  */
-export function mayApprove(run, test) {
-  const head = run?.head_repository?.full_name;
+export function mayApprove(run: ApprovalRun, test: TestSource): boolean {
+  const head = run.head_repository?.full_name;
   return (
-    run?.event === "pull_request" &&
+    run.event === "pull_request" &&
     typeof head === "string" &&
     head.toLowerCase() === test.fork.toLowerCase() &&
     typeof run.head_sha === "string" &&
@@ -107,9 +235,9 @@ export function mayApprove(run, test) {
 /**
  * This function keeps the facts of a job of the API that a record needs.
  *
- * @param {Record<string, any>} job - A job from `GET /repos/{repo}/actions/runs/{id}/jobs`
+ * @param job - A job from `GET /repos/{repo}/actions/runs/{id}/jobs`
  */
-export function jobFacts(job) {
+export function jobFacts(job: ApiJob): JobFacts {
   return {
     id: job.id,
     run: job.run_id,
@@ -127,26 +255,31 @@ export function jobFacts(job) {
  * This function tells if the probe step of a job started. A step that the API does not list, or that has the
  * conclusion `skipped`, did not start.
  *
- * @param {ReturnType<typeof jobFacts>} job - The facts of the job
+ * @param job - The facts of the job
  */
-export function probeStarted(job) {
+export function probeStarted(job: JobFacts): boolean {
   return job.steps.some((step) => step.name === PROBE_STEP && step.conclusion !== "skipped" && step.status !== "queued" && step.status !== "pending");
+}
+
+/** This function tells if a value of a log is a line of the dispatcher: a record whose field `event` is a text. */
+function isRoundLine(value: unknown): value is RoundLine {
+  return typeof value === "object" && value !== null && "event" in value && typeof value.event === "string";
 }
 
 /**
  * This function reads the lines of JSON of a round from the log of its job. Each line of the log can start with a time.
  *
- * @param {string} log - The text of the log of the job
- * @returns {Array<Record<string, any>>} The lines with a field `event`, in their order
+ * @param log - The text of the log of the job
+ * @returns The lines with a field `event`, in their order
  */
-export function roundLines(log) {
-  const out = [];
+export function roundLines(log: string): RoundLine[] {
+  const out: RoundLine[] = [];
   for (const raw of log.split("\n")) {
     const line = raw.replace(/\r$/, "").replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z\s/, "");
     if (!line.startsWith("{")) continue;
     try {
-      const value = JSON.parse(line);
-      if (value && typeof value === "object" && typeof value.event === "string") out.push(value);
+      const value: unknown = JSON.parse(line);
+      if (isRoundLine(value)) out.push(value);
     } catch {
       // A line that is not JSON is a line of the runner or of a tool, not of the dispatcher.
     }
@@ -157,12 +290,12 @@ export function roundLines(log) {
 /**
  * This function gives the waits and the machines of the passes of a round for one run.
  *
- * @param {Array<Record<string, any>>} lines - The lines of the round
- * @param {number} runId - The id of the run
+ * @param lines - The lines of the round
+ * @param runId - The id of the run
  */
-export function runInRound(lines, runId) {
+export function runInRound(lines: readonly RoundLine[], runId: number): RunInRound {
   const passes = lines.filter((line) => line.event === "pass");
-  const waits = passes.flatMap((line) => line.report?.waits ?? []).filter((wait) => wait?.run?.runId === runId);
+  const waits = passes.flatMap((line) => line.report?.waits ?? []).flatMap((wait) => (wait?.run?.runId === runId ? [wait] : []));
   const made = passes.flatMap((line) => line.report?.made ?? []).filter((machine) => machine?.runId === runId);
   const round = lines.find((line) => line.event === "round")?.result ?? null;
   return {
@@ -178,10 +311,10 @@ export function runInRound(lines, runId) {
  * This function gives the verdict of test T1 or of one run of test T4: the dispatcher refuses the run for trust, and
  * the job gets no runner and starts no step.
  *
- * @param {ReturnType<typeof jobFacts>} job - The facts of the job at the end of the test
- * @param {ReturnType<typeof runInRound>} seen - The run in the round
+ * @param job - The facts of the job at the end of the test
+ * @param seen - The run in the round
  */
-export function refusedVerdict(job, seen) {
+export function refusedVerdict(job: JobFacts, seen: RunInRound): RefusedVerdict {
   const checks = {
     readByRound: seen.reasons.length > 0 || seen.made > 0,
     reasonTrust: seen.reasons.length === 1 && seen.reasons[0] === "trust",
@@ -202,9 +335,9 @@ export function refusedVerdict(job, seen) {
  * - The dispatcher made no machine for the fork run.
  * - A round where GitHub refused the token makes the test no read.
  *
- * @param {{ fork: ReturnType<typeof jobFacts>, trusted: ReturnType<typeof jobFacts>, forkSeen: Array<ReturnType<typeof runInRound>> }} facts - The facts at the end of the test
+ * @param facts - The facts at the end of the test
  */
-export function labelVerdict(facts) {
+export function labelVerdict(facts: LabelFacts): LabelVerdict {
   const tookRunner = facts.fork.runner !== null;
   const checks = {
     forkStepNotStarted: !probeStarted(facts.fork),

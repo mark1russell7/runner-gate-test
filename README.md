@@ -92,11 +92,11 @@ This repository has no shared CI workflows. Each workflow here must pass the gua
 
 ## The orchestrator
 
-The script `scripts/gate.mjs` runs a test from start to end with the GitHub CLI:
+The script `scripts/gate.ts` runs a test from start to end with the GitHub CLI:
 
 ```sh
-node scripts/gate.mjs t1 --fork <owner>/<repo> --out <folder>
-node scripts/gate.mjs t2 --fork <owner>/<repo> --out <folder>
+node scripts/gate.ts t1 --fork <owner>/<repo> --out <folder>
+node scripts/gate.ts t2 --fork <owner>/<repo> --out <folder>
 ```
 
 - The command `t1` runs T1, then T4 on the runs of the same pull request.
@@ -105,7 +105,7 @@ node scripts/gate.mjs t2 --fork <owner>/<repo> --out <folder>
 - At the end, the script cancels each open run of the test, closes the pull request and removes the branch of the fork.
 - The script writes one record of JSON with the runs, the rounds, the jobs and the verdict of each test.
 
-The pure parts of the script are in `scripts/gate-lib.mjs`. The test `test/gate-lib.test.ts` examines them.
+The pure parts of the script are in `scripts/gate-lib.ts`. The test `test/gate-lib.test.ts` examines them. The test `test/gate.test.ts` starts the script with a false GitHub CLI, so it calls no server. The two scripts are TypeScript, and Node.js starts them with no build.
 
 ## Run the tests
 
