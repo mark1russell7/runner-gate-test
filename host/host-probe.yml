@@ -1,0 +1,77 @@
+# The jobs of the gate tests T6, T7 and T8 on a machine of a real host. A person starts it by hand.
+#
+# - This file is not a workflow yet. It goes to .github/workflows/ when a host serves this repository.
+# - The secret GATE_HOSTS has the addresses of the host. The probe prints a label for each one, not the address.
+# - The jobs look, network and long start only after the job before them, so one host can serve them in turn.
+name: Host probe
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: host-probe
+  cancel-in-progress: false
+
+jobs:
+  plant:
+    name: Plant
+    runs-on: run-${{ github.run_id }}-${{ github.run_attempt }}
+    timeout-minutes: 10
+    steps:
+      - name: Check out the fixtures
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      - name: Write the marks
+        run: node scripts/host-probe.ts plant "gate-mark-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+  look:
+    name: Look
+    needs: plant
+    runs-on: run-${{ github.run_id }}-${{ github.run_attempt }}
+    timeout-minutes: 10
+    steps:
+      - name: Check out the fixtures
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      - name: Read the marks
+        run: node scripts/host-probe.ts look "gate-mark-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+  network:
+    name: Network
+    needs: look
+    runs-on: run-${{ github.run_id }}-${{ github.run_attempt }}
+    timeout-minutes: 10
+    steps:
+      - name: Check out the fixtures
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      - name: Try the addresses
+        env:
+          GATE_HOSTS: ${{ secrets.GATE_HOSTS }}
+        run: node scripts/host-probe.ts net
+
+  long:
+    name: Long
+    needs: network
+    runs-on: run-${{ github.run_id }}-${{ github.run_attempt }}
+    timeout-minutes: 15
+    steps:
+      - name: Wait for the stop of the dispatcher
+        run: sleep 600
