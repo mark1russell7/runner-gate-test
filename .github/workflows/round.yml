@@ -47,7 +47,7 @@ jobs:
           path: dispatch
 
       - name: Set up pnpm
-        uses: mark1russell7/template/.github/actions/setup-pnpm@8bbc0b200d4b11936f795e6bd9a972eeac422fd2 # main
+        uses: mark1russell7/template/.github/actions/setup-pnpm@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
         with:
           package-json-file: dispatch/package.json
 
@@ -57,7 +57,7 @@ jobs:
           node-version: 26
 
       - name: Install the dispatcher
-        uses: mark1russell7/template/.github/actions/pnpm-install@8bbc0b200d4b11936f795e6bd9a972eeac422fd2 # main
+        uses: mark1russell7/template/.github/actions/pnpm-install@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
         with:
           working-directory: dispatch
           args: --frozen-lockfile --filter "@runner-dispatch/dispatcher..."
