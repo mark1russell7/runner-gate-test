@@ -1,14 +1,17 @@
 # The guard test of the workflows of this repository, the typecheck and the conventions check, on each pull request.
+# A push to main starts the same steps, and it keeps the function report of the tests.
 name: CI
 
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: ${{ github.workflow }}-${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -44,3 +47,10 @@ jobs:
       # Each rule of @mark1russell7/conventions, with the settings in package.json
       - name: Conventions check
         run: pnpm check:conventions
+
+      # The function report of the tests on main, as the artifact coverage. A failure gives a warning.
+      - name: Coverage
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: mark1russell7/template/.github/actions/coverage@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
+        with:
+          strict: "false"
