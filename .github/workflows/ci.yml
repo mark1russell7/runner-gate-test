@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up pnpm
-        uses: mark1russell7/template/.github/actions/setup-pnpm@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
+        uses: mark1russell7/template/.github/actions/setup-pnpm@638388e7584fef9d643a876bc618c4c6cea918f3 # main
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -36,7 +36,7 @@ jobs:
           node-version: 26
 
       - name: Install
-        uses: mark1russell7/template/.github/actions/pnpm-install@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
+        uses: mark1russell7/template/.github/actions/pnpm-install@638388e7584fef9d643a876bc618c4c6cea918f3 # main
 
       - name: Typecheck
         run: pnpm typecheck
@@ -51,6 +51,6 @@ jobs:
       # The function report of the tests on main, as the artifact coverage. A failure gives a warning.
       - name: Coverage
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        uses: mark1russell7/template/.github/actions/coverage@d36f86a31d405049591addf92d7fdc0384cfbaaf # main
+        uses: mark1russell7/template/.github/actions/coverage@638388e7584fef9d643a876bc618c4c6cea918f3 # main
         with:
           strict: "false"
